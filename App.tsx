@@ -8,18 +8,15 @@ import { BootScreen } from './components/BootScreen';
 import { Terminal } from './components/Terminal';
 import { Explorer } from './components/Explorer';
 import { Background3D } from './components/Background3D';
-import { Monitor, HardDrive, LayoutGrid, Terminal as TerminalIcon, X, Sparkles, FileText, CheckCircle2, Link2, Brain, LogIn } from 'lucide-react';
-import { db, auth, googleProvider, signInWithPopup, onAuthStateChanged, User } from './firebase';
+import { Monitor, HardDrive, LayoutGrid, Terminal as TerminalIcon, X, Sparkles, FileText, CheckCircle2, Link2, Brain } from 'lucide-react';
+import { db } from './firebase';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-
-const ADMIN_EMAIL = "jyothireddypula@gmail.com";
 
 const App = () => {
   const [windows, setWindows] = useState<WindowState[]>(INITIAL_WINDOWS);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isStartOpen, setIsStartOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [user, setUser] = useState<User | null>(null);
   
   const [resumeLink, setResumeLink] = useState(DEFAULT_RESUME_LINK);
 
@@ -37,14 +34,6 @@ const App = () => {
       console.error("Firestore listen error:", error);
     });
 
-    return () => unsub();
-  }, []);
-
-  // Track Auth State
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
     return () => unsub();
   }, []);
 
@@ -121,21 +110,7 @@ const App = () => {
       setShowSaveSuccess(false);
   };
 
-  const handleAdminLogin = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      console.error("Login failed:", error);
-      alert("Login failed. Please try again.");
-    }
-  };
-
   const saveLink = async () => {
-      if (!user || user.email !== ADMIN_EMAIL) {
-          alert("Unauthorized. Please login with the admin account to save changes.");
-          return;
-      }
-
       let newLink = tempLinkInput;
       if (newLink && newLink.trim() !== "") {
           newLink = newLink.trim();
@@ -147,8 +122,7 @@ const App = () => {
             // Save to Firestore for global persistence
             await setDoc(doc(db, 'settings', 'global'), {
               resumeLink: newLink,
-              updatedAt: new Date().toISOString(),
-              updatedBy: user.uid
+              updatedAt: new Date().toISOString()
             });
 
             setShowSaveSuccess(true);
@@ -158,7 +132,7 @@ const App = () => {
             }, 1500);
           } catch (e) {
             console.error("Could not save to Firestore", e);
-            alert("Permission denied. Ensure you are logged in with the correct admin email.");
+            alert("Failed to update globally. Please try again.");
           }
       } else {
           alert("Please enter a valid link.");
@@ -215,57 +189,39 @@ const App = () => {
                         </div>
                     ) : (
                         <>
-                            {(!user || user.email !== ADMIN_EMAIL) ? (
-                                <div className="flex flex-col items-center gap-4 py-4">
-                                    <div className="bg-amber-100 border-l-4 border-amber-500 p-4 w-full">
-                                        <p className="text-xs text-amber-800 font-bold">Admin Authentication Required</p>
-                                        <p className="text-[10px] text-amber-700 mt-1">You must be logged in as {ADMIN_EMAIL} to modify global settings.</p>
-                                    </div>
-                                    <button 
-                                        onClick={handleAdminLogin}
-                                        className="flex items-center gap-2 px-6 py-3 bg-white border-2 border-gray-400 rounded shadow-sm hover:bg-gray-50 active:shadow-inner transition-all"
-                                    >
-                                        <LogIn size={18} className="text-blue-600" />
-                                        <span className="text-sm font-bold text-gray-700">Login with Google</span>
-                                    </button>
+                            <div className="flex items-start gap-6">
+                                <div className="bg-white p-3 rounded-xl shadow-inner border border-gray-300">
+                                    <Link2 size={40} className="text-blue-600" />
                                 </div>
-                            ) : (
-                                <>
-                                    <div className="flex items-start gap-6">
-                                        <div className="bg-white p-3 rounded-xl shadow-inner border border-gray-300">
-                                            <Link2 size={40} className="text-blue-600" />
-                                        </div>
-                                        <div className="flex flex-col gap-2">
-                                             <p className="text-base text-black font-bold">Configure Global Resume Resource</p>
-                                             <p className="text-xs text-gray-600 leading-relaxed">
-                                                This change will propagate to all users and devices instantly.
-                                             </p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div className="mt-2 space-y-2">
-                                        <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block">Drive / Hosting URL:</label>
-                                        <div className="relative group">
-                                            <input 
-                                                type="text" 
-                                                value={tempLinkInput} 
-                                                onChange={e => setTempLinkInput(e.target.value)}
-                                                className="w-full border-2 border-[#7F9DB9] px-4 py-3 text-sm text-black outline-none focus:border-[#0055ea] bg-white shadow-inner font-mono"
-                                                autoFocus
-                                                placeholder="https://drive.google.com/..."
-                                                onKeyDown={e => e.key === 'Enter' && saveLink()}
-                                            />
-                                            <div className="absolute inset-0 border-blue-400/20 border-2 pointer-events-none group-focus-within:animate-pulse"></div>
-                                        </div>
-                                        <p className="text-[10px] text-gray-500 italic">Example: Google Drive, Dropbox, or a personal website link.</p>
-                                    </div>
-                                    
-                                    <div className="flex justify-end gap-3 mt-4 border-t border-gray-300 pt-6">
-                                        <button onClick={saveLink} className="px-8 py-2 bg-gradient-to-b from-[#f8f8f8] to-[#e6e6e6] border-2 border-[#707070] shadow-[inset_1px_1px_0px_white] text-sm font-bold text-black rounded-[3px] hover:from-white hover:to-gray-100 transition-all active:shadow-inner">SAVE GLOBALLY</button>
-                                        <button onClick={() => setIsLinkInputOpen(false)} className="px-8 py-2 bg-gradient-to-b from-[#f8f8f8] to-[#e6e6e6] border-2 border-[#707070] shadow-[inset_1px_1px_0px_white] text-sm text-black rounded-[3px] hover:opacity-80 transition-all">CANCEL</button>
-                                    </div>
-                                </>
-                            )}
+                                <div className="flex flex-col gap-2">
+                                     <p className="text-base text-black font-bold">Configure Global Resume Resource</p>
+                                     <p className="text-xs text-gray-600 leading-relaxed">
+                                        This change will propagate to all users and devices instantly.
+                                     </p>
+                                </div>
+                            </div>
+                            
+                            <div className="mt-2 space-y-2">
+                                <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block">Drive / Hosting URL:</label>
+                                <div className="relative group">
+                                    <input 
+                                        type="text" 
+                                        value={tempLinkInput} 
+                                        onChange={e => setTempLinkInput(e.target.value)}
+                                        className="w-full border-2 border-[#7F9DB9] px-4 py-3 text-sm text-black outline-none focus:border-[#0055ea] bg-white shadow-inner font-mono"
+                                        autoFocus
+                                        placeholder="https://drive.google.com/..."
+                                        onKeyDown={e => e.key === 'Enter' && saveLink()}
+                                    />
+                                    <div className="absolute inset-0 border-blue-400/20 border-2 pointer-events-none group-focus-within:animate-pulse"></div>
+                                </div>
+                                <p className="text-[10px] text-gray-500 italic">Example: Google Drive, Dropbox, or a personal website link.</p>
+                            </div>
+                            
+                            <div className="flex justify-end gap-3 mt-4 border-t border-gray-300 pt-6">
+                                <button onClick={saveLink} className="px-8 py-2 bg-gradient-to-b from-[#f8f8f8] to-[#e6e6e6] border-2 border-[#707070] shadow-[inset_1px_1px_0px_white] text-sm font-bold text-black rounded-[3px] hover:from-white hover:to-gray-100 transition-all active:shadow-inner">SAVE GLOBALLY</button>
+                                <button onClick={() => setIsLinkInputOpen(false)} className="px-8 py-2 bg-gradient-to-b from-[#f8f8f8] to-[#e6e6e6] border-2 border-[#707070] shadow-[inset_1px_1px_0px_white] text-sm text-black rounded-[3px] hover:opacity-80 transition-all">CANCEL</button>
+                            </div>
                         </>
                     )}
                 </div>
@@ -410,10 +366,6 @@ const App = () => {
                </div>
                <div className="w-24 bg-[#D3E5FA] border-l border-[#95BDE7] py-2 flex flex-col text-xs text-[#1D3C6F]">
                   <div className="px-2 py-1 font-bold">My Documents</div>
-                  <div className="mt-auto px-2 py-2 flex items-center gap-1 hover:bg-[#2F71CD] hover:text-white cursor-pointer">
-                     <div className="w-4 h-4 bg-orange-500 rounded-sm"></div>
-                     Log Off
-                  </div>
                </div>
             </div>
           </div>
