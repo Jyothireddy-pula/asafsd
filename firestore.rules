@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: settings
+    // Document ID: global
+    // Fields:
+    //   - resumeLink: string (required) - The global URL for the resume PDF
+    //   - updatedAt: string (optional) - ISO 8601 timestamp
+    //   - updatedBy: string (optional) - UID of the admin
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email == "jyothireddypula@gmail.com" && 
+        request.auth.token.email_verified == true
+      );
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['resumeLink']) &&
+             data.resumeLink is string &&
+             data.resumeLink.size() > 0 &&
+             data.resumeLink.size() < 2048;
+    }
+
+    match /settings/global {
+      // Anyone can read the global settings (to see the resume)
+      allow read: if true;
+      
+      // Only the verified admin can update settings
+      allow write: if isAdmin() && isValidSettings(request.resource.data);
+    }
+    
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

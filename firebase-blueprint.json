@@ -1,0 +1,31 @@
+{
+  "entities": {
+    "AppSettings": {
+      "title": "App Settings",
+      "description": "Global settings for the application",
+      "type": "object",
+      "properties": {
+        "resumeLink": {
+          "type": "string",
+          "description": "The global URL for the resume PDF"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the link was last updated"
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "The UID of the admin who updated the link"
+        }
+      },
+      "required": ["resumeLink"]
+    }
+  },
+  "firestore": {
+    "/settings/global": {
+      "schema": "AppSettings",
+      "description": "Single document containing global app configurations"
+    }
+  }
+}
