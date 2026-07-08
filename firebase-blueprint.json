@@ -20,12 +20,78 @@
         }
       },
       "required": ["resumeLink"]
+    },
+    "CustomProject": {
+      "title": "Custom Project",
+      "description": "A user-added custom project",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The title of the project"
+        },
+        "description": {
+          "type": "string",
+          "description": "The description of the project"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A list of tags/technologies"
+        },
+        "link": {
+          "type": "string",
+          "description": "The project link URL"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The main features list"
+        },
+        "image": {
+          "type": "string",
+          "description": "The image URL for the project"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Subtitle or tag line"
+        },
+        "date": {
+          "type": "string",
+          "description": "Project date string"
+        }
+      },
+      "required": ["title", "description"]
+    },
+    "HiddenProject": {
+      "title": "Hidden Project",
+      "description": "A default project that is hidden",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The title of the hidden project"
+        }
+      },
+      "required": ["title"]
     }
   },
   "firestore": {
     "/settings/global": {
       "schema": "AppSettings",
       "description": "Single document containing global app configurations"
+    },
+    "/custom_projects/{projectId}": {
+      "schema": "CustomProject",
+      "description": "User-defined projects shown in portfolio"
+    },
+    "/hidden_projects/{projectId}": {
+      "schema": "HiddenProject",
+      "description": "Default projects hidden from the portfolio view"
     }
   }
 }

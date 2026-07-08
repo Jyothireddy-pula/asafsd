@@ -259,15 +259,7 @@ const App = () => {
             onClick={() => openWindow('explorer')}
             customImage="https://win98icons.alexmeub.com/icons/png/computer_explorer-4.png"
           />
-          <DesktopIcon 
-             label="Terminal"
-             icon={<TerminalIcon className="text-white drop-shadow-md bg-black/80 p-2 rounded-lg" size={64} />}
-             onClick={() => openWindow('terminal')}
-          />
-          <DesktopIcon 
-             label="Recycle Bin"
-             customImage="https://win98icons.alexmeub.com/icons/png/recycle_bin_empty-4.png"
-          />
+
         </div>
 
         {windows.map(win => win.isOpen && (
@@ -314,7 +306,12 @@ const App = () => {
             toggleStart();
           }}
         >
-          <img src="https://upload.wikimedia.org/wikipedia/commons/e/e2/Windows_logo_and_wordmark_-_2001-2006.svg" className="w-5 h-5 bg-white rounded-full p-0.5" />
+          <div className="grid grid-cols-2 gap-[2px] w-3.5 h-3.5 mr-1.5 shrink-0 select-none">
+            <div className="bg-[#f25022] w-[6px] h-[6px] rounded-tl-[1px]"></div>
+            <div className="bg-[#7fba00] w-[6px] h-[6px] rounded-tr-[1px]"></div>
+            <div className="bg-[#00a4ef] w-[6px] h-[6px] rounded-bl-[1px]"></div>
+            <div className="bg-[#ffb900] w-[6px] h-[6px] rounded-br-[1px]"></div>
+          </div>
           start
         </div>
 

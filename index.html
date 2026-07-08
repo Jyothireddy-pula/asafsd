@@ -30,6 +30,25 @@
       ::-webkit-scrollbar-thumb:hover {
         background: rgba(100, 116, 139, 0.8);
       }
+
+      /* Custom scrollbar for the chat area (futuristic neon vertical track) */
+      .custom-scrollbar-dark::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      .custom-scrollbar-dark::-webkit-scrollbar-track {
+        background: #09090b;
+        border-left: 1px solid rgba(34, 211, 238, 0.05);
+      }
+      .custom-scrollbar-dark::-webkit-scrollbar-thumb {
+        background: #1e293b;
+        border: 2px solid #09090b;
+        border-radius: 9999px;
+      }
+      .custom-scrollbar-dark::-webkit-scrollbar-thumb:hover {
+        background: #22d3ee;
+        box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+      }
       
       .xp-text {
         font-family: 'Tahoma', sans-serif;
@@ -83,6 +102,26 @@
       .tech-grid {
         background-image: radial-gradient(circle at 1px 1px, rgba(34, 211, 238, 0.1) 1px, transparent 0);
         background-size: 40px 40px;
+      }
+      
+      /* Custom Horizontal Scrollbar for Suggestion Chips Slider */
+      .custom-horizontal-scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(34, 211, 238, 0.4) rgba(0, 0, 0, 0.2);
+      }
+      .custom-horizontal-scrollbar::-webkit-scrollbar {
+        height: 6px;
+      }
+      .custom-horizontal-scrollbar::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 9999px;
+      }
+      .custom-horizontal-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(34, 211, 238, 0.4);
+        border-radius: 9999px;
+      }
+      .custom-horizontal-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: rgba(34, 211, 238, 0.7);
       }
     </style>
   <script type="importmap">

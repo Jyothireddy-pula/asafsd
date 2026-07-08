@@ -3,8 +3,19 @@ export interface Project {
   description: string;
   tags: string[];
   link?: string;
+  website?: string;
   features: string[];
   image?: string; // Added for project gallery
+  subtitle?: string;
+  date?: string;
+  outcomes?: string[];
+  architectureTitle?: string;
+  architectureDiagram?: string;
+  systemFlow?: string[];
+  hardDecisions?: string[];
+  tradeoffs?: string[];
+  whatIBuilt?: string[];
+  problem?: string;
 }
 
 export interface Experience {

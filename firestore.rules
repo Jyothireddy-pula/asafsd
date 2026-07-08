@@ -2,19 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ===============================================================
-    // Assumed Data Model
-    // ===============================================================
-    //
-    // Collection: settings
-    // Document ID: global
-    // Fields:
-    //   - resumeLink: string (required) - The global URL for the resume PDF
-    //   - updatedAt: string (optional) - ISO 8601 timestamp
-    //   - updatedBy: string (optional) - UID of the admin
-    //
-    // ===============================================================
-
     // Helper Functions
+    // ===============================================================
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -33,15 +22,46 @@ service cloud.firestore {
              data.resumeLink.size() < 2048;
     }
 
+    function isValidCustomProject(data) {
+      return data.keys().hasAll(['title', 'description']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.description is string && data.description.size() > 0 && data.description.size() <= 2000 &&
+             (!data.keys().contains('link') || (data.link is string && data.link.size() <= 2048)) &&
+             (!data.keys().contains('website') || (data.website is string && data.website.size() <= 2048)) &&
+             (!data.keys().contains('image') || (data.image is string && data.image.size() <= 1048576)) &&
+             (!data.keys().contains('subtitle') || (data.subtitle is string && data.subtitle.size() <= 200)) &&
+             (!data.keys().contains('date') || (data.date is string && data.date.size() <= 100)) &&
+             (!data.keys().contains('tags') || (data.tags is list && data.tags.size() <= 20)) &&
+             (!data.keys().contains('features') || (data.features is list && data.features.size() <= 50));
+    }
+
+    function isValidHiddenProject(data) {
+      return data.keys().hasAll(['title']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    
     match /settings/global {
-      // Anyone can read the global settings (to see the resume)
       allow read: if true;
-      
-      // Allow public write access as requested (removing login requirement)
       allow write: if isValidSettings(request.resource.data);
     }
+
+    match /custom_projects/{projectId} {
+      allow read: if true;
+      allow create, update: if isValidCustomProject(request.resource.data);
+      allow delete: if true;
+    }
+
+    match /hidden_projects/{projectId} {
+      allow read: if true;
+      allow create, update: if isValidHiddenProject(request.resource.data);
+      allow delete: if true;
+    }
     
-    // Default deny
+    // Default deny catch-all
     match /{path=**} {
       allow read, write: if false;
     }
