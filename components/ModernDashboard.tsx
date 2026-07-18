@@ -6,7 +6,7 @@ import { GoogleGenAI, Chat } from "@google/genai";
 import { Project } from '../types';
 import { motion } from 'motion/react';
 import { ProjectDetailsView } from './ProjectDetailsView';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, query } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, deleteDoc, query, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 enum OperationType {
@@ -522,7 +522,31 @@ const StatItem = ({ value, label }: { value: string, label: string }) => (
 );
 
 // --- Chat Contact View ---
-const ChatContactView = ({ onOpenResume }: { onOpenResume: () => void }) => (
+const ChatContactView = ({ onOpenResume }: { onOpenResume: () => void }) => {
+    const [isSending, setIsSending] = useState(false);
+    const [sendSuccess, setSendSuccess] = useState(false);
+    const [formData, setFormData] = useState({ name: '', contact: '', message: '' });
+
+    const handleSendMessage = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSending(true);
+        try {
+            await setDoc(doc(db, 'messages', Date.now().toString()), {
+                ...formData,
+                timestamp: serverTimestamp()
+            });
+            setSendSuccess(true);
+            setFormData({ name: '', contact: '', message: '' });
+            setTimeout(() => setSendSuccess(false), 5000);
+        } catch (error) {
+            console.error("Error sending message", error);
+            alert("Failed to send message. Please try again.");
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    return (
     <div className="flex flex-col gap-6 w-full max-w-2xl animate-fadeIn">
         <div className="bg-zinc-900/40 rounded-2xl p-8 border border-zinc-800/80 shadow-lg">
             <h3 className="text-2xl font-bold text-white mb-6 border-b border-zinc-800 pb-4">Contact Information</h3>
@@ -575,8 +599,53 @@ const ChatContactView = ({ onOpenResume }: { onOpenResume: () => void }) => (
                 <FileText size={20} /> View Resume
             </button>
         </div>
+
+        {/* Send Message Form */}
+        <div className="bg-zinc-900/40 rounded-2xl p-8 border border-zinc-800/80 shadow-lg">
+            <h3 className="text-xl font-bold text-white mb-6 border-b border-zinc-800 pb-4">Send a Message</h3>
+            {sendSuccess ? (
+                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-4 rounded-xl flex items-center gap-3 animate-in fade-in zoom-in duration-300">
+                    <Check size={20} />
+                    <span>Message sent successfully! I will get back to you soon.</span>
+                </div>
+            ) : (
+                <form onSubmit={handleSendMessage} className="space-y-4 flex flex-col">
+                    <input 
+                        type="text" 
+                        placeholder="Your Name" 
+                        required
+                        value={formData.name}
+                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                        className="w-full bg-zinc-950/50 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-500/50 transition-colors placeholder:text-zinc-600"
+                    />
+                    <input 
+                        type="text" 
+                        placeholder="Your Email or WhatsApp Number" 
+                        required
+                        value={formData.contact}
+                        onChange={(e) => setFormData({...formData, contact: e.target.value})}
+                        className="w-full bg-zinc-950/50 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-500/50 transition-colors placeholder:text-zinc-600"
+                    />
+                    <textarea 
+                        placeholder="Your Message..." 
+                        required
+                        rows={4}
+                        value={formData.message}
+                        onChange={(e) => setFormData({...formData, message: e.target.value})}
+                        className="w-full bg-zinc-950/50 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-500/50 transition-colors placeholder:text-zinc-600 resize-none custom-scrollbar-dark"
+                    />
+                    <button 
+                        type="submit" 
+                        disabled={isSending}
+                        className="w-full bg-cyan-500 text-zinc-950 font-bold py-3 rounded-xl hover:bg-cyan-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+                    >
+                        {isSending ? "Sending..." : "Send Message"} <Mail size={18} />
+                    </button>
+                </form>
+            )}
+        </div>
     </div>
-);
+);}
 
 // Deterministic generator to guarantee that the graph is completely static and never changes on render
 const getSeededLevel = (col: number, row: number): number => {
@@ -1097,20 +1166,7 @@ const ProjectCard: React.FC<{ project: Project, onDelete?: () => void, onClick?:
         onClick={onClick}
         className={`bg-zinc-950/60 backdrop-blur-md rounded-2xl overflow-hidden border border-zinc-900 hover:border-cyan-500/35 hover:shadow-[0_12px_40px_rgba(6,182,212,0.12)] transition-all duration-300 flex flex-col h-full group relative ${onClick ? 'cursor-pointer hover:-translate-y-1.5' : ''}`}
     >
-        {onDelete && (
-            <button 
-                onClick={(e) => {
-                    e.stopPropagation();
-                    if(window.confirm('Are you sure you want to delete this project?')) {
-                        onDelete();
-                    }
-                }}
-                className="absolute top-3 right-3 z-20 p-2 bg-red-600/95 text-white rounded-full shadow-md hover:bg-red-600 hover:scale-110 transition-all duration-200"
-                title="Delete Project"
-            >
-                <Trash2 size={15} />
-            </button>
-        )}
+
         <div className="h-48 bg-zinc-950 relative overflow-hidden shrink-0">
             {project.image ? (
                 <img src={project.image} alt={project.title} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 ease-out" />
@@ -1218,6 +1274,10 @@ const AddProjectModal: React.FC<AddProjectModalProps> = ({ onClose, onSave }) =>
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            if (file.size > 700000) {
+                alert('Image is too large. Please upload an image smaller than 700KB.');
+                return;
+            }
             const reader = new FileReader();
             reader.onloadend = () => {
                 setNewProject(prev => ({ ...prev, image: reader.result as string }));
@@ -1390,13 +1450,14 @@ interface FullPortfolioViewProps {
     projects: Project[]; // Changed from customProjects to full project list
     onOpenAddProject: () => void;
     onDeleteProject: (title: string) => void;
+    customProjectTitles: string[];
     onSelectProject?: (project: Project, index: number) => void;
     onBackToChat?: () => void;
     onClose?: () => void;
     isFullScreen?: boolean;
 }
 
-const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteProject, onSelectProject, onBackToChat, onClose, isFullScreen }: FullPortfolioViewProps) => {
+const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteProject, customProjectTitles, onSelectProject, onBackToChat, onClose, isFullScreen }: FullPortfolioViewProps) => {
     
     return (
     <div id="full-portfolio-view" className="flex flex-col w-full relative animate-fadeIn">
@@ -1481,21 +1542,17 @@ const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteP
                         <ProjectCard 
                             key={i} 
                             project={proj} 
-                            onDelete={() => onDeleteProject(proj.title)}
+                            onDelete={customProjectTitles.includes(proj.title) ? () => onDeleteProject(proj.title) : undefined}
                             onClick={() => onSelectProject && onSelectProject(proj, i)}
                         />
                     ))}
 
-                    {/* Add Project Card - Moved to End */}
+                    {/* Add Project hidden button */}
                     <div 
                         onClick={onOpenAddProject}
-                        className="bg-[#1e293b]/50 border-2 border-dashed border-slate-700 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:text-white hover:border-blue-500 hover:bg-[#1e293b] transition-all cursor-pointer min-h-[350px] group"
+                        className="opacity-5 hover:opacity-100 flex flex-col items-center justify-center text-slate-700 transition-all cursor-pointer min-h-[50px]"
                     >
-                        <div className="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-4 group-hover:bg-cyan-600 transition-colors">
-                            <PlusCircle size={32} />
-                        </div>
-                        <h3 className="font-bold text-xl">Add New Project</h3>
-                        <p className="text-sm mt-2 text-slate-500">Showcase your latest work</p>
+                        <span className="text-[10px]">⊕</span>
                     </div>
                  </div>
             </section>
@@ -1890,6 +1947,89 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
   // State for Selected Project Detail Modal
   const [selectedProject, setSelectedProject] = useState<{ project: Project; index: number } | null>(null);
 
+  // Admin state
+  const [isAdminAuth, setIsAdminAuth] = useState(false);
+  const [lastAddedProject, setLastAddedProject] = useState<string | null>(null);
+
+  const [adminActionPending, setAdminActionPending] = useState<'add' | {type: 'delete', title: string} | 'view_messages' | null>(null);
+  const [adminPasswordInput, setAdminPasswordInput] = useState('');
+  const [adminPasswordError, setAdminPasswordError] = useState(false);
+
+  const requestAdminAction = (action: 'add' | {type: 'delete', title: string} | 'view_messages') => {
+      if (isAdminAuth) {
+          executeAdminAction(action);
+      } else {
+          setAdminActionPending(action);
+          setAdminPasswordInput('');
+          setAdminPasswordError(false);
+      }
+  };
+
+  const executeAdminAction = async (action: 'add' | 'view_messages') => {
+      if (action === 'add') {
+          setIsAddProjectOpen(true);
+      } else if (action === 'view_messages') {
+          setIsMessagesOpen(true);
+
+      }
+  };
+
+  const handleDeleteProject = (title: string) => {
+      requestAdminAction({type: 'delete', title});
+  };
+
+  const proceedDeleteProject = async (title: string) => {
+        try {
+            const docId = title.replace(/[^a-zA-Z0-9_\-]/g, '_');
+            await deleteDoc(doc(db, 'custom_projects', docId));
+        } catch (error) {
+            handleFirestoreError(error, OperationType.DELETE, 'projects');
+        }
+  };
+
+  const handleAdminPasswordSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (adminPasswordInput === 'Michael@vit09') {
+          setIsAdminAuth(true);
+          setAdminPasswordError(false);
+          if (adminActionPending) {
+              executeAdminAction(adminActionPending);
+          }
+          setAdminActionPending(null);
+      } else {
+          setAdminPasswordError(true);
+      }
+  };
+
+  const handleUndoAdd = async () => {
+      if (!lastAddedProject) return;
+      try {
+          const docId = lastAddedProject.replace(/[^a-zA-Z0-9_\-]/g, '_');
+          await deleteDoc(doc(db, 'custom_projects', docId));
+          setLastAddedProject(null);
+      } catch (error) {
+          console.error("Undo error", error);
+      }
+  };
+
+  // Admin Messages state
+  const [isMessagesOpen, setIsMessagesOpen] = useState(false);
+  const [adminMessages, setAdminMessages] = useState<any[]>([]);
+
+  useEffect(() => {
+      if (isMessagesOpen && isAdminAuth) {
+          const unsubscribe = onSnapshot(query(collection(db, 'messages')), (snapshot) => {
+              const msgs = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()})).sort((a:any, b:any) => {
+                  const timeA = a.timestamp?.toMillis() || 0;
+                  const timeB = b.timestamp?.toMillis() || 0;
+                  return timeB - timeA;
+              });
+              setAdminMessages(msgs);
+          });
+          return () => unsubscribe();
+      }
+  }, [isMessagesOpen, isAdminAuth]);
+
   // Sidebar resizing states
   const [sidebarWidth, setSidebarWidth] = useState(300);
   const isResizingRef = useRef(false);
@@ -1961,6 +2101,10 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
   };
 
   const handleSaveProject = async (project: Project) => {
+        if (!project.title || !project.description) {
+            alert('Title and description are required.');
+            return;
+        }
         try {
             // Standardize title-based document ID matching isValidId constraint from rules
             const docId = project.title.replace(/[^a-zA-Z0-9_\-]/g, '_');
@@ -1971,37 +2115,16 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                 link: project.link || '',
                 website: project.website || '',
                 features: project.features || [],
-                image: project.image || '',
-                subtitle: project.subtitle || '',
-                date: project.date || ''
+                updatedAt: serverTimestamp()
             });
-            // If it was previously hidden, unhide it!
-            await deleteDoc(doc(db, 'hidden_projects', docId));
             setIsAddProjectOpen(false);
+            setLastAddedProject(project.title);
         } catch (error) {
             handleFirestoreError(error, OperationType.WRITE, 'custom_projects');
         }
   };
 
-  const handleDeleteProject = async (title: string) => {
-        // Check if it's a custom project
-        const isCustom = customProjects.some(p => p.title === title);
-        
-        try {
-            const docId = title.replace(/[^a-zA-Z0-9_\-]/g, '_');
-            if (isCustom) {
-                // Delete the custom project doc from Firestore
-                await deleteDoc(doc(db, 'custom_projects', docId));
-            } else {
-                // For default projects, hide them globally by creating a hidden_projects entry
-                await setDoc(doc(db, 'hidden_projects', docId), {
-                    title: title
-                });
-            }
-        } catch (error) {
-            handleFirestoreError(error, OperationType.DELETE, 'projects');
-        }
-  };
+
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -2385,6 +2508,13 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                 </div>
                 {/* Desktop Header Spacer or Title */}
                 <div className="hidden md:flex items-center gap-6 text-slate-400 text-base">
+                    <button 
+                        onClick={() => requestAdminAction('view_messages')}
+                        className="p-2 hover:bg-zinc-800 rounded-lg text-zinc-600 hover:text-cyan-400 transition-colors"
+                        title="Admin Panel"
+                    >
+                        <Shield size={16} />
+                    </button>
                     <div className="flex items-center gap-3">
                         <Bot size={22} className="text-cyan-400 animate-pulse" /> 
                         <span className="font-bold tracking-tight text-white">{viewMode === 'full-portfolio' ? 'Full Portfolio View' : 'Portfolio AI Assistant'}</span>
@@ -2423,8 +2553,9 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                         <FullPortfolioView 
                             onOpenResume={() => onOpenPDF && onOpenPDF()} 
                             projects={visibleProjects} 
-                            onOpenAddProject={() => setIsAddProjectOpen(true)}
+                            onOpenAddProject={() => requestAdminAction('add')}
                             onDeleteProject={handleDeleteProject}
+                            customProjectTitles={customProjects.map(p => p.title)}
                             onSelectProject={(proj, idx) => setSelectedProject({ project: proj, index: idx })}
                             onBackToChat={() => setViewMode('chat')}
                             onClose={() => {
@@ -2559,21 +2690,17 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                                                                 <ProjectCard 
                                                                     key={i} 
                                                                     project={proj} 
-                                                                    onDelete={() => handleDeleteProject(proj.title)}
+                                                                    onDelete={customProjects.some(p => p.title === proj.title) ? () => handleDeleteProject(proj.title) : undefined}
                                                                     onClick={() => setSelectedProject({ project: proj, index: i })}
                                                                 />
                                                             ))}
 
-                                                            {/* Add Project Card */}
+                                                            {/* Add Project hidden button */}
                                                             <div 
-                                                                onClick={() => setIsAddProjectOpen(true)}
-                                                                className="bg-zinc-950/40 border-2 border-dashed border-zinc-800/80 hover:border-cyan-500/35 hover:bg-zinc-950/70 hover:shadow-[0_12px_40px_rgba(6,182,212,0.08)] rounded-2xl flex flex-col items-center justify-center text-zinc-400 hover:text-white transition-all duration-300 cursor-pointer min-h-[350px] group"
+                                                                onClick={() => { requestAdminAction('add'); }}
+                                                                className="opacity-5 hover:opacity-100 flex flex-col items-center justify-center text-zinc-700 transition-all duration-300 cursor-pointer min-h-[50px]"
                                                             >
-                                                                <div className="w-14 h-14 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4 group-hover:bg-cyan-500/10 group-hover:border-cyan-500/35 group-hover:text-cyan-400 transition-all duration-300">
-                                                                    <Plus size={24} />
-                                                                </div>
-                                                                <h3 className="font-bold text-lg font-mono tracking-wide">Add New Project</h3>
-                                                                <p className="text-xs mt-1 text-zinc-500 font-mono">Showcase your latest work</p>
+                                                                <span className="text-[10px]">⊕</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -2623,9 +2750,10 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                                                         <FullPortfolioView 
                                                             onOpenResume={() => onOpenPDF && onOpenPDF()} 
                                                             projects={visibleProjects} 
-                                                            onOpenAddProject={() => setIsAddProjectOpen(true)}
-                                                            onDeleteProject={handleDeleteProject}
-                                                            onSelectProject={(proj, idx) => setSelectedProject({ project: proj, index: idx })}
+                                                            onOpenAddProject={() => requestAdminAction('add')}
+                            onDeleteProject={handleDeleteProject}
+                            customProjectTitles={customProjects.map(p => p.title)}
+                            onSelectProject={(proj, idx) => setSelectedProject({ project: proj, index: idx })}
                                                         />
                                                     </div>
                                                 </div>
@@ -2820,12 +2948,99 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                 </>
             )}
             
-            {/* Modal rendered here so it works globally */}
+                        {/* Admin Messages Modal */}
+            {isMessagesOpen && isAdminAuth && (
+                <div className="fixed inset-0 z-[300] bg-zinc-950/90 backdrop-blur-md flex flex-col p-6 animate-fadeIn">
+                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-4xl mx-auto flex flex-col h-full shadow-2xl relative">
+                        <div className="p-6 border-b border-zinc-800 flex justify-between items-center shrink-0">
+                            <h2 className="text-2xl font-bold text-white flex items-center gap-3">
+                                <Shield className="text-cyan-400" /> Admin Inbox
+                            </h2>
+                            <button onClick={() => setIsMessagesOpen(false)} className="text-zinc-500 hover:text-white p-2 hover:bg-zinc-800 rounded-lg">
+                                <X size={24} />
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar-dark">
+                            {adminMessages.length === 0 ? (
+                                <p className="text-zinc-500 text-center mt-10">No messages found.</p>
+                            ) : (
+                                adminMessages.map((msg) => (
+                                    <div key={msg.id} className="bg-zinc-950/50 border border-zinc-800/80 rounded-xl p-6 hover:border-cyan-500/30 transition-colors">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <div>
+                                                <h4 className="text-lg font-bold text-white">{msg.name}</h4>
+                                                <p className="text-sm text-cyan-400 font-mono mt-1">{msg.contact}</p>
+                                            </div>
+                                            <span className="text-xs text-zinc-500 font-mono bg-zinc-900 px-3 py-1 rounded-full border border-zinc-800">
+                                                {msg.timestamp ? new Date(msg.timestamp.toMillis()).toLocaleString() : 'Just now'}
+                                            </span>
+                                        </div>
+                                        <p className="text-zinc-300 whitespace-pre-wrap">{msg.message}</p>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+            
+            {/* Undo UI */}
+            {lastAddedProject && (
+                <div className="fixed bottom-6 right-6 z-[200] flex flex-col gap-2">
+                    {lastAddedProject && (
+                        <div className="bg-zinc-900 border border-zinc-800 text-white px-4 py-3 rounded-lg shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom-5">
+                            <span className="text-sm">Project added</span>
+                            <button onClick={handleUndoAdd} className="text-cyan-400 hover:text-cyan-300 text-sm font-bold uppercase tracking-wider">Undo</button>
+                            <button onClick={() => setLastAddedProject(null)} className="text-zinc-500 hover:text-zinc-300 ml-2">✕</button>
+                        </div>
+                    )}
+                </div>
+            )}
+            
+{/* Modal rendered here so it works globally */}
             {isAddProjectOpen && (
                 <AddProjectModal 
                     onClose={() => setIsAddProjectOpen(false)} 
                     onSave={handleSaveProject} 
                 />
+            )}
+
+            {/* Admin Password Modal */}
+            {adminActionPending && (
+                <div className="fixed inset-0 z-[300] bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in duration-300 relative">
+                        <button 
+                            onClick={() => setAdminActionPending(null)}
+                            className="absolute top-4 right-4 text-zinc-500 hover:text-zinc-300 p-1"
+                        >
+                            <X size={20} />
+                        </button>
+                        <h3 className="text-xl font-bold text-white mb-2">Admin Authentication</h3>
+                        <p className="text-sm text-zinc-400 mb-6">Please enter the password to {adminActionPending === 'add' ? 'add a new project' : adminActionPending === 'view_messages' ? 'view messages' : 'delete this project'}.</p>
+                        
+                        <form onSubmit={handleAdminPasswordSubmit} className="space-y-4">
+                            <div>
+                                <input 
+                                    type="password" 
+                                    autoFocus
+                                    placeholder="Enter admin password" 
+                                    value={adminPasswordInput}
+                                    onChange={(e) => setAdminPasswordInput(e.target.value)}
+                                    className={`w-full bg-zinc-950 border ${adminPasswordError ? 'border-red-500' : 'border-zinc-800'} rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-500 transition-colors`}
+                                />
+                                {adminPasswordError && (
+                                    <p className="text-red-500 text-xs mt-2">Incorrect password.</p>
+                                )}
+                            </div>
+                            <button 
+                                type="submit"
+                                className="w-full bg-cyan-500 text-zinc-950 font-bold py-3 rounded-xl hover:bg-cyan-400 transition-colors"
+                            >
+                                Submit
+                            </button>
+                        </form>
+                    </div>
+                </div>
             )}
 
             {/* Selected Project Detailed Overlay */}

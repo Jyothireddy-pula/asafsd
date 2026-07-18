@@ -61,6 +61,15 @@ service cloud.firestore {
       allow delete: if true;
     }
     
+    match /messages/{messageId} {
+      allow create: if request.resource.data.keys().hasAll(['name', 'contact', 'message', 'timestamp']) &&
+                       request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 200 &&
+                       request.resource.data.contact is string && request.resource.data.contact.size() > 0 && request.resource.data.contact.size() < 200 &&
+                       request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() < 10000;
+      allow read: if true;
+      allow update, delete: if false;
+    }
+
     // Default deny catch-all
     match /{path=**} {
       allow read, write: if false;
