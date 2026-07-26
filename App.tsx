@@ -147,7 +147,7 @@ const App = () => {
   };
 
   return (
-    <div className="w-screen h-screen overflow-hidden flex flex-col font-sans text-sm bg-black relative">
+    <div className="fixed inset-0 w-full h-[100dvh] overflow-hidden flex flex-col font-sans text-sm bg-black relative">
       <Background3D />
 
       {isBooting && (
@@ -161,7 +161,7 @@ const App = () => {
       {isLinkInputOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-md transition-all duration-300" onClick={() => !showSaveSuccess && setIsLinkInputOpen(false)}>
             <div 
-                className={`bg-[#ECE9D8] border-[3px] border-[#0055ea] rounded-t-lg shadow-[0_30px_60px_rgba(0,0,0,0.8)] w-[450px] overflow-hidden transform transition-all duration-300 ${showSaveSuccess ? 'scale-105' : 'scale-100'}`} 
+                className={`bg-[#ECE9D8] border-[3px] border-[#0055ea] rounded-t-lg shadow-[0_30px_60px_rgba(0,0,0,0.8)] w-full max-w-[450px] mx-4 overflow-hidden transform transition-all duration-300 ${showSaveSuccess ? 'scale-105' : 'scale-100'}`} 
                 onClick={e => e.stopPropagation()}
                 style={{ fontFamily: 'Tahoma, sans-serif' }}
             >

@@ -102,7 +102,8 @@ export const Window: React.FC<WindowProps> = ({ window: windowState, onClose, on
   if (windowState.isMinimized) return null;
 
   const currentDims = getInitialDimensions();
-  const isMaximized = windowState.isMaximized;
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const isMaximized = windowState.isMaximized || isMobile;
 
   // If maximized, override styles to fill the container
   const style = isMaximized ? {

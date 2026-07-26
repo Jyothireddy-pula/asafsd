@@ -35,7 +35,7 @@ export const Explorer: React.FC<ExplorerProps> = ({ onOpenWindow, resumeLink, on
 
       <div className="flex-1 flex overflow-hidden">
           {/* Sidebar */}
-          <div className="w-48 bg-gradient-to-b from-[#7CA0DA] to-[#5D80B9] text-white p-4 flex flex-col gap-4">
+          <div className="hidden sm:flex w-48 bg-gradient-to-b from-[#7CA0DA] to-[#5D80B9] text-white p-4 flex-col gap-4 shrink-0">
               <div>
                   <h3 className="font-bold mb-1 text-[13px] flex items-center gap-1">
                       <Folder size={14} /> System Tasks
