@@ -1526,7 +1526,16 @@ const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteP
         )}
         
         {/* Sticky Navigation Bar - Glassmorphic & Full-bleed blend */}
-        <div className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-zinc-900 w-full shadow-lg transition-all duration-300 mb-16">
+        {/* Fixed Corner X Mark */}
+        <button
+            onClick={onClose}
+            className="fixed top-4 right-4 md:top-6 md:right-6 z-[9999] p-3 md:p-4 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-full shadow-[0_0_20px_rgba(239,68,68,0.3)] transition-all flex items-center justify-center border border-red-500/30 backdrop-blur-md group"
+            title="Close Portfolio"
+        >
+            <X size={24} strokeWidth={3} className="group-hover:rotate-90 transition-transform duration-300" />
+        </button>
+
+        <div className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-zinc-900 w-full shadow-lg transition-all duration-300 mb-16 pr-20 md:pr-24">
             <div className="max-w-7xl mx-auto px-6 md:px-12 xl:px-16 py-4 flex items-center justify-between">
                  <div className="flex items-center gap-4">
                      <button 
@@ -1595,13 +1604,6 @@ const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteP
                      >
                         <span>Let's Talk</span>
                         <span className="group-hover:translate-x-1 transition-transform">→</span>
-                     </button>
-                     <button
-                         onClick={onClose}
-                         className="p-2 ml-2 md:ml-3 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-full transition-colors flex items-center justify-center border border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
-                         title="Close Portfolio"
-                     >
-                         <X size={20} strokeWidth={3} />
                      </button>
                  </div>
             </div>

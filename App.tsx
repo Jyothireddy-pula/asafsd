@@ -235,7 +235,7 @@ const App = () => {
       >
         
         {/* Responsive Flex Layout for Icons to prevent overlapping on zoom */}
-        <div className="absolute top-0 left-0 p-4 md:p-12 grid grid-cols-2 md:flex md:flex-row md:flex-wrap h-[calc(100vh-60px)] md:h-auto gap-4 sm:gap-6 md:gap-12 md:gap-x-16 select-none content-start items-start justify-items-center w-full md:w-full overflow-y-auto md:overflow-visible z-10 mt-2 md:mt-0">
+        <div className="absolute top-0 left-0 p-4 md:p-12 grid grid-cols-2 md:flex md:flex-row md:flex-wrap h-[calc(100vh-60px)] md:h-auto gap-4 sm:gap-6 md:gap-12 md:gap-x-16 select-none content-start items-start justify-items-center w-full md:w-auto overflow-y-auto md:overflow-visible z-10 mt-2 md:mt-0">
           <DesktopIcon 
             label="My Portfolio" 
             isFeatured
