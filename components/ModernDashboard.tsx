@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, Send, User, Award, Layers, FileText, Code, Github, ExternalLink, Trophy, Cpu, Sparkles, Briefcase, Plus, MessageSquare, Image as ImageIcon, Globe, Star, GitFork, BarChart3, PieChart, ChevronDown, ChevronLeft, ChevronRight, GraduationCap, Mail, Phone, MapPin, Brain, Target, Palette, Linkedin, Zap, Eye, Server, MessageCircle, Download, Upload, PlusCircle, X, Trash2, Network, Cloud, Volume2, VolumeX, Copy, Check, Mic, MicOff, Activity, Terminal, Sliders, Shield, RotateCcw, Info } from 'lucide-react';
+import { Bot, Send, User, Award, Layers, FileText, Code, Github, ExternalLink, Trophy, Cpu, Sparkles, Briefcase, Plus, MessageSquare, Image as ImageIcon, Globe, Star, GitFork, BarChart3, PieChart, ChevronDown, ChevronLeft, ChevronRight, GraduationCap, Mail, Phone, MapPin, Brain, Target, Palette, Linkedin, Zap, Eye, Server, MessageCircle, Download, Upload, PlusCircle, X, Trash2, Network, Cloud, Volume2, VolumeX, Copy, Check, Mic, MicOff, Activity, Terminal, Sliders, Shield, RotateCcw, Info, Menu } from 'lucide-react';
 import { RESUME_DATA } from '../constants';
 import { GoogleGenAI, Chat } from "@google/genai";
 import { Project } from '../types';
@@ -420,7 +420,7 @@ const NEW_TECH_STACK: TechCategory[] = [
 ];
 
 const AdvancedTechStack = () => (
-  <div className="w-full bg-[#0d1117] border border-slate-800 rounded-2xl p-8 md:p-12 shadow-2xl relative overflow-hidden">
+  <div className="w-full bg-[#0d1117] border border-slate-800 rounded-2xl p-4 md:p-12 shadow-2xl relative overflow-hidden">
     <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-600/5 rounded-full blur-3xl pointer-events-none"></div>
     <div className="absolute bottom-0 left-0 w-80 h-80 bg-cyan-600/5 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -1458,21 +1458,93 @@ interface FullPortfolioViewProps {
 }
 
 const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteProject, customProjectTitles, onSelectProject, onBackToChat, onClose, isFullScreen }: FullPortfolioViewProps) => {
+    const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
     
+    useEffect(() => {
+        const container = document.getElementById('portfolio-scroll-container');
+        if (container) {
+            container.scrollTop = 0;
+        }
+    }, []);
+    
+    const navItems = [
+        { name: 'About', id: 'about', icon: <User size={13} />, num: '01' },
+        { name: 'Projects', id: 'projects', icon: <Code size={13} />, num: '02' },
+        { name: 'Skills', id: 'skills', icon: <Cpu size={13} />, num: '03' },
+        { name: 'Experience', id: 'experience', icon: <Briefcase size={13} />, num: '04' },
+        { name: 'Achievements', id: 'achievements', icon: <Trophy size={13} />, num: '05' },
+        { name: 'Certifications', id: 'certifications', icon: <Award size={13} />, num: '06' },
+        { name: 'Contact', id: 'contact', icon: <Mail size={13} />, num: '07' }
+    ];
+
+    const scrollToSection = (id: string) => {
+        setIsMobileNavOpen(false);
+        document.getElementById(id)?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    };
+
     return (
-    <div id="full-portfolio-view" className="flex flex-col w-full relative animate-fadeIn">
+    <div id="full-portfolio-view" className="flex flex-col w-full relative animate-fadeIn overflow-x-hidden">
+        {/* Mobile Navigation Menu Overlay */}
+        {isMobileNavOpen && (
+            <div className="lg:hidden fixed inset-0 z-50 flex">
+                <div 
+                    className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+                    onClick={() => setIsMobileNavOpen(false)}
+                ></div>
+                
+                <aside className="relative w-[300px] max-w-[80vw] bg-zinc-950 border-r border-zinc-900 flex flex-col h-full shrink-0 shadow-2xl animate-in slide-in-from-left duration-300">
+                     <div className="p-6 border-b border-zinc-900 flex items-center justify-between">
+                         <span className="font-bold text-white text-lg">Menu</span>
+                         <button onClick={() => setIsMobileNavOpen(false)} className="p-2 text-zinc-400 hover:text-white">
+                             <X size={24} />
+                         </button>
+                     </div>
+                     <div className="p-4 space-y-2 overflow-y-auto">
+                        {navItems.map(item => (
+                            <button
+                                key={item.name}
+                                onClick={() => scrollToSection(item.id)}
+                                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-zinc-400 hover:text-cyan-400 hover:bg-zinc-900/50 rounded-lg transition-all text-left font-medium"
+                            >
+                                <span className="text-[10px] font-mono text-cyan-500/60 font-medium w-4">{item.num}</span>
+                                {item.icon}
+                                <span>{item.name}</span>
+                            </button>
+                        ))}
+                        
+                        {onBackToChat && (
+                             <button
+                                 onClick={onBackToChat}
+                                 className="w-full mt-4 flex items-center gap-3 px-4 py-3 text-sm text-zinc-950 bg-gradient-to-r from-cyan-400 to-cyan-300 hover:from-cyan-300 hover:to-cyan-200 font-extrabold rounded-lg transition-all text-left shadow-lg"
+                             >
+                                 <MessageSquare size={18} className="text-zinc-950" /> Back to AI Agent
+                             </button>
+                        )}
+                     </div>
+                </aside>
+            </div>
+        )}
         
         {/* Sticky Navigation Bar - Glassmorphic & Full-bleed blend */}
         <div className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-xl border-b border-zinc-900 w-full shadow-lg transition-all duration-300 mb-16">
             <div className="max-w-7xl mx-auto px-6 md:px-12 xl:px-16 py-4 flex items-center justify-between">
-                 <div 
-                    className="flex items-center gap-3 cursor-pointer group"
-                    onClick={() => document.getElementById('about')?.scrollIntoView({behavior: 'smooth', block: 'center'})}
-                 >
+                 <div className="flex items-center gap-4">
+                     <button 
+                         onClick={() => setIsMobileNavOpen(true)}
+                         className="lg:hidden p-2 -ml-2 text-cyan-400 hover:text-white relative"
+                     >
+                         <Menu size={28} />
+                         <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-ping"></span>
+                         <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></span>
+                     </button>
+                     <div 
+                        className="flex items-center gap-3 cursor-pointer group"
+                        onClick={() => document.getElementById('about')?.scrollIntoView({behavior: 'smooth', block: 'center'})}
+                     >
                      <div className="relative">
                          <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg blur opacity-30 group-hover:opacity-100 transition-opacity duration-500" />
                          <div className="relative w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center font-mono font-black text-base text-white group-hover:text-cyan-400 transition-colors">
-                             RP
+                             JR
                          </div>
                      </div>
                      <div className="flex flex-col">
@@ -1480,6 +1552,9 @@ const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteP
                          <span className="text-[10px] font-mono text-cyan-400 tracking-widest mt-0.5">PORTFOLIO</span>
                      </div>
                  </div>
+                 </div>
+                 
+
                  
                  <nav className="hidden lg:flex items-center gap-1 bg-zinc-950/60 p-1 rounded-full border border-zinc-800/80 backdrop-blur-md">
                      {[
@@ -1504,6 +1579,7 @@ const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteP
                  </nav>
                  
                  <div className="flex items-center gap-3">
+
                      {onBackToChat && (
                          <button 
                             onClick={onBackToChat}
@@ -1519,6 +1595,13 @@ const FullPortfolioView = ({ onOpenResume, projects, onOpenAddProject, onDeleteP
                      >
                         <span>Let's Talk</span>
                         <span className="group-hover:translate-x-1 transition-transform">→</span>
+                     </button>
+                     <button
+                         onClick={onClose}
+                         className="p-2 ml-2 md:ml-3 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-full transition-colors flex items-center justify-center border border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
+                         title="Close Portfolio"
+                     >
+                         <X size={20} strokeWidth={3} />
                      </button>
                  </div>
             </div>
@@ -1774,6 +1857,11 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
+    const handleResize = () => setIsMobileWindow(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+  useEffect(() => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       setSpeechSynthesisSupported(true);
     }
@@ -1965,12 +2053,13 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
       }
   };
 
-  const executeAdminAction = async (action: 'add' | 'view_messages') => {
+  const executeAdminAction = async (action: 'add' | {type: 'delete', title: string} | 'view_messages') => {
       if (action === 'add') {
           setIsAddProjectOpen(true);
       } else if (action === 'view_messages') {
           setIsMessagesOpen(true);
-
+      } else if (action.type === 'delete') {
+          await proceedDeleteProject(action.title);
       }
   };
 
@@ -2038,6 +2127,8 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
 
   // Chat panel resizing states
   const [chatPanelHeight, setChatPanelHeight] = useState(240);
+  const [isMobileWindow, setIsMobileWindow] = useState(typeof window !== 'undefined' && window.innerWidth < 768);
+
   const isResizingChatRef = useRef(false);
 
   useEffect(() => {
@@ -2225,9 +2316,11 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
     if (initialAction) {
         if (initialAction === 'full-portfolio') {
             setViewMode('full-portfolio');
-        } else {
+        } else if (initialAction !== 'chat') {
             setViewMode('chat');
             handleAction(initialAction);
+        } else {
+            setViewMode('chat');
         }
     }
   }, [initialAction]);
@@ -2236,11 +2329,18 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
       const startTime = Date.now();
       addLog(`MODEL_CORE: INCOMING_QUERY "${prompt.substring(0, 25)}..."`);
       try {
-        if (!process.env.API_KEY) throw new Error("API Key missing");
+        const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+        if (!apiKey) {
+            setTimeout(() => {
+                setIsTyping(false);
+                setMessages(prev => [...prev, { role: 'model', type: 'text', text: "I'm currently unable to process custom questions. Please use the shortcut buttons below!" }]);
+            }, 1000);
+            return;
+        }
         
         if (!chatSessionRef.current) {
             addLog("MODEL_CORE: INITIALIZING_SESSION");
-            const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+            const ai = new GoogleGenAI({ apiKey: apiKey });
             chatSessionRef.current = ai.chats.create({
                 model: "gemini-3-flash-preview",
                 config: {
@@ -2582,13 +2682,18 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
         <main className="flex-1 flex flex-col h-full relative min-w-0">
             {/* Header */}
             <div className="h-20 border-b border-zinc-900 flex items-center justify-between px-6 md:px-10 bg-zinc-950/80 backdrop-blur-md sticky top-0 z-10 shrink-0">
-                <div className="flex items-center gap-4 md:hidden w-full">
+                <div className="flex items-center gap-4 md:hidden w-full relative">
                     <button 
                         onClick={() => setIsMobileMenuOpen(true)}
-                        className="p-2 -ml-2 text-zinc-400 hover:text-white"
+                        className="p-2 -ml-2 text-cyan-400 hover:text-white relative"
                     >
-                        <Menu size={24} />
+                        <Menu size={28} />
+                        <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-ping"></span>
+                        <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></span>
                     </button>
+                    
+
+
                     <BotAvatar />
                     <span className="font-bold text-white text-lg truncate">Jyothi's Portfolio</span>
                 </div>
@@ -2635,7 +2740,7 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
             {viewMode === 'full-portfolio' ? (
                 /* Full Screen / Full Portfolio View overlay */
                 <div className="fixed inset-0 w-full h-[100dvh] z-[100] bg-[#0d1117] flex flex-col overflow-hidden animate-fadeIn select-text cursor-auto">
-                    <div className="flex-1 overflow-y-auto custom-scrollbar-dark bg-[#0d1117]">
+                    <div id="portfolio-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar-dark bg-[#0d1117] relative scroll-smooth">
                         <FullPortfolioView 
                             onOpenResume={() => onOpenPDF && onOpenPDF()} 
                             projects={visibleProjects} 
@@ -2656,7 +2761,7 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                     {/* Flex Row container for chat + HUD */}
                     <div className="flex-1 flex overflow-hidden relative min-h-0 z-0">
                         {/* Scrollable Chat Area */}
-                        <div className="flex-1 overflow-y-auto p-8 md:p-12 custom-scrollbar-dark relative" ref={scrollRef}>
+                        <div className="flex-1 overflow-y-auto p-4 md:p-12 custom-scrollbar-dark relative" ref={scrollRef}>
                             {/* Retro tech grid background effect */}
                             <div className="absolute inset-0 bg-[linear-gradient(to_right,#111827_1px,transparent_1px),linear-gradient(to_bottom,#111827_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-30 pointer-events-none z-0" />
                             
@@ -2755,7 +2860,7 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                                             {/* Rich Content Renderers */}
                                             {/* Experience Render */}
                                             {msg.type === 'experience' && (
-                                                <div className="w-full space-y-8 mt-4 min-w-[300px] md:min-w-[600px]">
+                                                <div className="w-full space-y-8 mt-4 min-w-0 md:min-w-[600px]">
                                                     {RESUME_DATA.experience.map((exp, i) => (
                                                         <ExperienceCard key={i} {...exp} />
                                                     ))}
@@ -2764,7 +2869,7 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
 
                                             {/* Combined Projects Render */}
                                             {msg.type === 'combined-projects' && (
-                                                <div className="w-full flex flex-col gap-12 mt-5 min-w-[300px] md:min-w-[700px]">
+                                                <div className="w-full flex flex-col gap-12 mt-5 min-w-0 md:min-w-[700px]">
                                                     {/* Anchor for scrolling to start */}
                                                     <div id="projects-start-anchor"></div>
                                                     <div>
@@ -2800,14 +2905,14 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
 
                                             {/* Education Render */}
                                             {msg.type === 'education' && (
-                                                <div className="w-full min-w-[300px] md:min-w-[600px]">
+                                                <div className="w-full min-w-0 md:min-w-[600px]">
                                                     <EducationCard />
                                                 </div>
                                             )}
 
                                             {/* Certifications Render */}
                                             {msg.type === 'certifications' && (
-                                                <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-8 mt-4 min-w-[300px] md:min-w-[600px]">
+                                                <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-8 mt-4 min-w-0 md:min-w-[600px]">
                                                     {RESUME_DATA.certifications.map((cert, i) => (
                                                         <CertificationCard key={i} {...cert} />
                                                     ))}
@@ -2822,7 +2927,7 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
 
                                             {/* Contact Render */}
                                             {msg.type === 'contact' && (
-                                                <div className="w-full mt-4 min-w-[300px] md:min-w-[600px]">
+                                                <div className="w-full mt-4 min-w-0 md:min-w-[600px]">
                                                     <ChatContactView onOpenResume={() => onOpenPDF && onOpenPDF()} />
                                                 </div>
                                             )}
@@ -2878,9 +2983,9 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
 
                     </div>
 
-            {/* Draggable Height Resizer for Chat Bottom Panel */}
+                        {/* Draggable Height Resizer for Chat Bottom Panel */}
             <div 
-                className="w-full h-1.5 bg-zinc-950 border-t border-b border-zinc-900 hover:bg-cyan-500/80 active:bg-cyan-400 transition-colors z-20 select-none relative group cursor-row-resize shrink-0"
+                className="hidden md:block w-full h-1.5 bg-zinc-950 border-t border-b border-zinc-900 hover:bg-cyan-500/80 active:bg-cyan-400 transition-colors z-20 select-none relative group cursor-row-resize shrink-0"
                 onMouseDown={(e) => {
                     e.preventDefault();
                     isResizingChatRef.current = true;
@@ -2893,11 +2998,20 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
 
             {/* Input Area */}
             <div 
-                style={{ height: `${chatPanelHeight}px` }}
-                className="p-6 bg-[#09090b] border-t border-slate-900 shrink-0 shadow-[0_-15px_30px_rgba(0,0,0,0.8)] relative z-10 flex flex-col justify-center overflow-hidden"
+                style={{ height: isMobileWindow ? 'auto' : `${chatPanelHeight}px` }}
+                className="p-4 md:p-6 bg-[#09090b] border-t border-slate-900 shrink-0 shadow-[0_-15px_30px_rgba(0,0,0,0.8)] relative z-10 flex flex-col justify-center overflow-visible md:overflow-hidden pb-8 md:pb-6"
             >
+                {/* Mobile Quick Actions Grid */}
+                <div className="md:hidden grid grid-cols-2 gap-2 mb-3 px-1">
+                    <button onClick={() => setViewMode('full-portfolio')} className="py-2 px-3 text-xs font-bold bg-cyan-900/40 text-cyan-400 border border-cyan-500/30 rounded-lg whitespace-nowrap text-center">My Portfolio</button>
+                    <button onClick={() => handleAction('projects')} className="py-2 px-3 text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 rounded-lg whitespace-nowrap text-center">Projects</button>
+                    <button onClick={() => handleAction('experience')} className="py-2 px-3 text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 rounded-lg whitespace-nowrap text-center">Experience</button>
+                    <button onClick={() => handleAction('skills')} className="py-2 px-3 text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 rounded-lg whitespace-nowrap text-center">Skills & Stats</button>
+                    <button onClick={() => handleAction('education')} className="py-2 px-3 text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 rounded-lg whitespace-nowrap text-center">Education</button>
+                    <button onClick={() => handleAction('certifications')} className="py-2 px-3 text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 rounded-lg whitespace-nowrap text-center">Certifications</button>
+                </div>
                 {/* Scrollable Suggestion Chips Slider Row with Navigation */}
-                <div className="relative flex items-center mb-4 group/slider">
+                <div className="hidden md:flex relative items-center mb-4 group/slider">
                     {/* Left Scroll Button */}
                     <button 
                         type="button"
@@ -2982,7 +3096,7 @@ const ModernDashboard: React.FC<ModernDashboardProps> = ({ onClose, onOpenPDF, r
                                     setShowSlashMenu(false);
                                 }
                             }}
-                            placeholder={isRecording ? "Listening active... Speak now." : "Ask about skills, education, projects... or type '/' for commands"} 
+                            placeholder={isRecording ? "Listening active... Speak now." : isMobileWindow ? "Ask AI Agent..." : "Ask about skills, education, projects... or type '/' for commands"} 
                             className={`w-full bg-[#0d1117]/95 text-white rounded-xl py-4.5 px-6 pr-32 border outline-none transition-all duration-300 placeholder:text-zinc-600 text-base md:text-lg shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)] 
                                 ${isRecording 
                                     ? 'border-red-500/50 focus:border-red-400 focus:ring-1 focus:ring-red-500/30 focus:shadow-[0_0_25px_rgba(239,68,68,0.2)]' 

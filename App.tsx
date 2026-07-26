@@ -8,7 +8,7 @@ import { BootScreen } from './components/BootScreen';
 import { Terminal } from './components/Terminal';
 import { Explorer } from './components/Explorer';
 import { Background3D } from './components/Background3D';
-import { Monitor, HardDrive, LayoutGrid, Terminal as TerminalIcon, X, Sparkles, FileText, CheckCircle2, Link2, Brain } from 'lucide-react';
+import { Monitor, HardDrive, LayoutGrid, Terminal as TerminalIcon, X, Sparkles, FileText, CheckCircle2, Link2, Brain, Bot } from 'lucide-react';
 import { db } from './firebase';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 
@@ -235,23 +235,29 @@ const App = () => {
       >
         
         {/* Responsive Flex Layout for Icons to prevent overlapping on zoom */}
-        <div className="absolute top-0 left-0 p-6 md:p-12 flex flex-col flex-wrap h-[calc(100vh-80px)] gap-y-16 gap-x-20 select-none content-start overflow-visible">
+        <div className="absolute top-0 left-0 p-4 md:p-12 grid grid-cols-2 md:flex md:flex-row md:flex-wrap h-[calc(100vh-60px)] md:h-auto gap-4 sm:gap-6 md:gap-12 md:gap-x-16 select-none content-start items-start justify-items-center w-full md:w-full overflow-y-auto md:overflow-visible z-10 mt-2 md:mt-0">
           <DesktopIcon 
             label="My Portfolio" 
             isFeatured
             customImage="https://win98icons.alexmeub.com/icons/png/computer_explorer-4.png"
-            onClick={() => openWindow('portfolio')}
+            onClick={() => openWindow('portfolio', { initialAction: 'full-portfolio' })}
+          />
+          <DesktopIcon 
+            label="AI Chatbot" 
+            isFeatured
+            icon={<Bot className="text-white drop-shadow-md bg-blue-600/80 p-2 rounded-lg w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16" />}
+            onClick={() => openWindow('portfolio', { initialAction: 'chat' })}
           />
           <DesktopIcon 
             label="Analyze CV" 
             isFeatured
-            icon={<Brain className="text-white drop-shadow-md bg-violet-600/80 p-2 rounded-lg" size={64} />}
+            icon={<Brain className="text-white drop-shadow-md bg-violet-600/80 p-2 rounded-lg w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16" />}
             onClick={() => openWindow('portfolio', { initialAction: 'analysis' })}
           />
           <DesktopIcon 
             label="Resume.pdf" 
             isFeatured
-            icon={<ResumeIcon size={80} />} 
+            icon={<div className="w-10 h-10 sm:w-12 sm:h-12 md:w-20 md:h-20 flex items-center justify-center"><ResumeIcon className="w-10 h-12 md:w-16 md:h-20" /></div>} 
             onClick={handleOpenResume}
           />
           <DesktopIcon 
@@ -355,7 +361,7 @@ const App = () => {
             </div>
             <div className="flex bg-white">
                <div className="flex-1 py-2 space-y-1">
-                 <StartMenuItem icon={<Monitor size={16} />} label="Portfolio" onClick={() => { openWindow('portfolio'); setIsStartOpen(false); }} bold />
+                 <StartMenuItem icon={<Monitor size={16} />} label="Portfolio" onClick={() => { openWindow('portfolio', { initialAction: 'full-portfolio' }); setIsStartOpen(false); }} bold />
                  <StartMenuItem icon={<FileText size={16} />} label="Resume" onClick={() => { handleOpenResume(); setIsStartOpen(false); }} />
                  <StartMenuItem icon={<TerminalIcon size={16} />} label="Terminal" onClick={() => { openWindow('terminal'); setIsStartOpen(false); }} />
                  <div className="h-[1px] bg-gray-200 my-1 mx-2"></div>
@@ -372,8 +378,8 @@ const App = () => {
   );
 };
 
-const ResumeIcon = ({ size = 48 }: { size?: number }) => (
-    <div className="relative drop-shadow-2xl transition-transform" style={{ width: size, height: size * 1.2 }}>
+const ResumeIcon = ({ className = "w-10 h-12" }: { className?: string; size?: number }) => (
+    <div className={`relative drop-shadow-2xl transition-transform ${className}`}>
         <div className="absolute inset-0 bg-white rounded-md border border-gray-300 shadow-xl flex flex-col overflow-hidden">
              <div className="h-[25%] bg-[#DA251C] w-full flex items-center justify-center">
              </div>
@@ -403,9 +409,9 @@ const DesktopIcon = ({ label, icon, onClick, customImage, isFeatured }: any) => 
     }}
   >
     {/* Icon Container with special effects for featured ones */}
-    <div className={`relative p-4 rounded-3xl transition-all duration-500 flex items-center justify-center
+    <div className={`relative p-2 md:p-4 rounded-2xl md:rounded-3xl transition-all duration-500 flex items-center justify-center
         ${isFeatured ? 'featured-app-pulse bg-cyan-900/10' : ''}`}>
-        {customImage ? <img src={customImage} alt={label} className={`w-[60px] h-[60px] md:w-[90px] md:h-[90px] drop-shadow-[0_12px_20px_rgba(0,0,0,0.7)] ${isFeatured ? 'filter brightness-125 scale-110' : ''}`} /> : icon}
+        {customImage ? <img src={customImage} alt={label} className={`w-10 h-10 sm:w-12 sm:h-12 md:w-[90px] md:h-[90px] drop-shadow-[0_12px_20px_rgba(0,0,0,0.7)] ${isFeatured ? 'filter brightness-125 scale-110' : ''}`} /> : icon}
         {isFeatured && (
             <div className="absolute -top-4 -right-4 bg-cyan-400 text-black p-2 rounded-full shadow-[0_0_30px_rgba(34,211,238,1)] animate-pulse border-2 border-white">
                 <Sparkles size={22} strokeWidth={3} />
@@ -415,7 +421,7 @@ const DesktopIcon = ({ label, icon, onClick, customImage, isFeatured }: any) => 
 
     {/* Labels Container - Ensured visibility and no overlap */}
     <div className="mt-4 flex flex-col items-center gap-2">
-        <div className={`px-5 py-2 rounded-xl border-2 transition-all duration-300 shadow-2xl text-center font-black min-w-[140px] tracking-tight
+        <div className={`px-2 py-1.5 md:px-5 md:py-2 rounded-lg md:rounded-xl border-2 transition-all duration-300 shadow-2xl text-center font-black min-w-[90px] w-auto max-w-[140px] md:min-w-[140px] tracking-tight text-[11px] sm:text-xs md:text-base leading-tight break-words
           ${isFeatured 
             ? 'text-lg text-white bg-black/80 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.7)]' 
             : 'text-sm text-gray-100 bg-black/60 border-transparent group-hover:bg-[#0055ea] group-hover:border-[#3980F4]'}`}>
