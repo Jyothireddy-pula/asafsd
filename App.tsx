@@ -8,14 +8,30 @@ import { BootScreen } from './components/BootScreen';
 import { Terminal } from './components/Terminal';
 import { Explorer } from './components/Explorer';
 import { Background3D } from './components/Background3D';
-import { Monitor, HardDrive, LayoutGrid, Terminal as TerminalIcon, X, Sparkles, FileText, CheckCircle2, Link2, Brain, Bot } from 'lucide-react';
+import { Monitor, HardDrive, LayoutGrid, Terminal as TerminalIcon, X, Sparkles, FileText, CheckCircle2, Link2, Eye, EyeOff } from 'lucide-react';
 import { db } from './firebase';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 
 const App = () => {
+  const shortcutIds = ['portfolio', 'portfolio2', 'chatbot', 'analyze', 'resume', 'computer'];
   const [windows, setWindows] = useState<WindowState[]>(INITIAL_WINDOWS);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isStartOpen, setIsStartOpen] = useState(false);
+  const [hiddenShortcuts, setHiddenShortcuts] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('desktop_hidden_shortcuts');
+      if (saved !== null) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed.filter((id) => shortcutIds.includes(id)) : ['chatbot', 'analyze'];
+      }
+    } catch {
+      // Use the requested default if saved settings cannot be read.
+    }
+    return ['chatbot', 'analyze'];
+  });
+  const [isShortcutAdminUnlocked, setIsShortcutAdminUnlocked] = useState(false);
+  const [shortcutPassword, setShortcutPassword] = useState('');
+  const [shortcutAuthError, setShortcutAuthError] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
   
   const [resumeLink, setResumeLink] = useState(DEFAULT_RESUME_LINK);
@@ -56,6 +72,26 @@ const App = () => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem('desktop_hidden_shortcuts', JSON.stringify(hiddenShortcuts));
+  }, [hiddenShortcuts]);
+
+  const toggleShortcutVisibility = (id: string) => {
+    setHiddenShortcuts((current) => current.includes(id)
+      ? current.filter((hiddenId) => hiddenId !== id)
+      : [...current, id]);
+  };
+
+  const unlockShortcutManager = () => {
+    if (shortcutPassword === '1585') {
+      setIsShortcutAdminUnlocked(true);
+      setShortcutPassword('');
+      setShortcutAuthError(false);
+      return;
+    }
+    setShortcutAuthError(true);
+  };
 
   const bringToFront = (id: string) => {
     setActiveId(id);
@@ -235,36 +271,43 @@ const App = () => {
       >
         
         {/* Responsive Flex Layout for Icons to prevent overlapping on zoom */}
-        <div className="absolute top-0 left-0 p-4 md:p-12 grid grid-cols-2 md:flex md:flex-row md:flex-wrap h-[calc(100vh-60px)] md:h-auto gap-4 sm:gap-6 md:gap-12 md:gap-x-16 select-none content-start items-start justify-items-center w-full md:w-auto overflow-y-auto md:overflow-visible z-10 mt-2 md:mt-0">
-          <DesktopIcon 
+        <div className="absolute left-0 top-0 grid w-fit max-w-full grid-cols-2 content-start items-stretch gap-3 overflow-y-auto p-4 sm:grid-cols-3 sm:gap-4 sm:p-7 lg:grid-cols-6 lg:p-9 max-h-[calc(100dvh-42px)] z-10">
+          {!hiddenShortcuts.includes('portfolio') && <DesktopIcon
             label="My Portfolio" 
-            isFeatured
-            customImage="https://win98icons.alexmeub.com/icons/png/computer_explorer-4.png"
+            description="Main portfolio"
+            iconKind="portfolio"
             onClick={() => openWindow('portfolio', { initialAction: 'full-portfolio' })}
-          />
-          <DesktopIcon 
+          />}
+          {!hiddenShortcuts.includes('portfolio2') && <DesktopIcon
+            label="My Portfolio 2"
+            description="Projects, experience & skills"
+            iconKind="portfolio2"
+            href="/portfolio2/index.html"
+          />}
+          {!hiddenShortcuts.includes('chatbot') && <DesktopIcon
             label="AI Chatbot" 
-            isFeatured
-            icon={<Bot className="text-white drop-shadow-md bg-blue-600/80 p-2 rounded-lg w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16" />}
+            description="Ask about my work"
+            iconKind="chatbot"
             onClick={() => openWindow('portfolio', { initialAction: 'chat' })}
-          />
-          <DesktopIcon 
+          />}
+          {!hiddenShortcuts.includes('analyze') && <DesktopIcon
             label="Analyze CV" 
-            isFeatured
-            icon={<Brain className="text-white drop-shadow-md bg-violet-600/80 p-2 rounded-lg w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16" />}
+            description="Resume insights"
+            iconKind="analyze"
             onClick={() => openWindow('portfolio', { initialAction: 'analysis' })}
-          />
-          <DesktopIcon 
+          />}
+          {!hiddenShortcuts.includes('resume') && <DesktopIcon
             label="Resume.pdf" 
-            isFeatured
-            icon={<div className="w-10 h-10 sm:w-12 sm:h-12 md:w-20 md:h-20 flex items-center justify-center"><ResumeIcon className="w-10 h-12 md:w-16 md:h-20" /></div>} 
+            description="View or download"
+            iconKind="resume"
             onClick={handleOpenResume}
-          />
-          <DesktopIcon 
+          />}
+          {!hiddenShortcuts.includes('computer') && <DesktopIcon
             label="My Computer" 
+            description="Browse files"
+            iconKind="computer"
             onClick={() => openWindow('explorer')}
-            customImage="https://win98icons.alexmeub.com/icons/png/computer_explorer-4.png"
-          />
+          />}
 
         </div>
 
@@ -352,7 +395,7 @@ const App = () => {
         </div>
 
         {isStartOpen && (
-          <div className="absolute bottom-[30px] left-0 w-64 bg-white border-2 border-[#245DDA] rounded-t-lg shadow-2xl flex flex-col z-50">
+          <div className="absolute bottom-[30px] left-0 w-[min(92vw,28rem)] bg-white border-2 border-[#245DDA] rounded-t-lg shadow-2xl flex flex-col z-50">
             <div className="h-12 bg-[#245DDA] flex items-center gap-3 px-3">
               <div className="w-8 h-8 rounded border-2 border-white bg-orange-300 overflow-hidden">
                 <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Jyothi" alt="avatar" />
@@ -360,15 +403,59 @@ const App = () => {
               <span className="text-white font-bold text-sm">Jyothi Reddy</span>
             </div>
             <div className="flex bg-white">
-               <div className="flex-1 py-2 space-y-1">
+               <div className="w-[44%] py-2 space-y-1">
                  <StartMenuItem icon={<Monitor size={16} />} label="Portfolio" onClick={() => { openWindow('portfolio', { initialAction: 'full-portfolio' }); setIsStartOpen(false); }} bold />
                  <StartMenuItem icon={<FileText size={16} />} label="Resume" onClick={() => { handleOpenResume(); setIsStartOpen(false); }} />
                  <StartMenuItem icon={<TerminalIcon size={16} />} label="Terminal" onClick={() => { openWindow('terminal'); setIsStartOpen(false); }} />
                  <div className="h-[1px] bg-gray-200 my-1 mx-2"></div>
                  <StartMenuItem icon={<HardDrive size={16} />} label="My Computer" onClick={() => { openWindow('explorer'); setIsStartOpen(false); }} />
                </div>
-               <div className="w-24 bg-[#D3E5FA] border-l border-[#95BDE7] py-2 flex flex-col text-xs text-[#1D3C6F]">
-                  <div className="px-2 py-1 font-bold">My Documents</div>
+               <div className="min-w-0 flex-1 bg-[#D3E5FA] border-l border-[#95BDE7] p-2 flex flex-col text-xs text-[#1D3C6F]">
+                  <div className="px-2 py-1 font-bold">Desktop shortcuts</div>
+                  {!isShortcutAdminUnlocked ? (
+                    <form
+                      className="px-2 py-2"
+                      onSubmit={(event) => { event.preventDefault(); unlockShortcutManager(); }}
+                    >
+                      <label htmlFor="shortcut-admin-password" className="mb-1 block text-[11px] text-[#476487]">Admin password</label>
+                      <input
+                        id="shortcut-admin-password"
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={shortcutPassword}
+                        onChange={(event) => { setShortcutPassword(event.target.value); setShortcutAuthError(false); }}
+                        className="mb-2 w-full rounded border border-[#95BDE7] bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-[#245DDA]"
+                        placeholder="Enter password"
+                      />
+                      <button type="submit" className="w-full rounded border border-[#1D3C6F]/20 bg-white px-2 py-1.5 font-semibold hover:bg-[#eef5ff]">Unlock shortcuts</button>
+                      {shortcutAuthError && <p role="alert" className="mt-1 text-[10px] text-red-700">Password not recognized.</p>}
+                    </form>
+                  ) : <>
+                    {[
+                    ['portfolio', 'My Portfolio'],
+                    ['portfolio2', 'My Portfolio 2'],
+                    ['chatbot', 'AI Chatbot'],
+                    ['analyze', 'Analyze CV'],
+                    ['resume', 'Resume.pdf'],
+                    ['computer', 'My Computer'],
+                  ].map(([id, label]) => {
+                    const isHidden = hiddenShortcuts.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-label={`${isHidden ? 'Show' : 'Hide'} ${label} shortcut`}
+                        onClick={() => toggleShortcutVisibility(id)}
+                        className="flex w-full min-w-0 items-center justify-between gap-1 rounded px-2 py-2 text-left text-[11px] hover:bg-white/70"
+                      >
+                        <span className="truncate">{label}</span>
+                        <span className="flex shrink-0 items-center gap-1 text-[10px] text-[#476487]">{isHidden ? <Eye size={12} /> : <EyeOff size={12} />}{isHidden ? 'Show' : 'Hide'}</span>
+                      </button>
+                    );
+                  })}
+                    <button type="button" onClick={() => setIsShortcutAdminUnlocked(false)} className="mt-1 border-t border-[#95BDE7] px-2 pt-2 text-left text-[10px] font-semibold text-[#476487] hover:text-[#1D3C6F]">Lock shortcut settings</button>
+                  </>}
                </div>
             </div>
           </div>
@@ -378,64 +465,56 @@ const App = () => {
   );
 };
 
-const ResumeIcon = ({ className = "w-10 h-12" }: { className?: string; size?: number }) => (
-    <div className={`relative drop-shadow-2xl transition-transform ${className}`}>
-        <div className="absolute inset-0 bg-white rounded-md border border-gray-300 shadow-xl flex flex-col overflow-hidden">
-             <div className="h-[25%] bg-[#DA251C] w-full flex items-center justify-center">
-             </div>
-             <div className="flex-1 p-[10%] space-y-[10%]">
-                 <div className="h-[8%] w-[80%] bg-gray-300 rounded-sm"></div>
-                 <div className="h-[8%] w-[90%] bg-gray-300 rounded-sm"></div>
-                 <div className="h-[8%] w-[70%] bg-gray-300 rounded-sm"></div>
-                 <div className="h-[8%] w-[85%] bg-gray-300 rounded-sm"></div>
-             </div>
-        </div>
-        <div className="absolute top-[15%] left-1/2 -translate-x-1/2 bg-white text-[#DA251C] font-black text-xs md:text-sm px-2 rounded-lg shadow-lg border-2 border-[#DA251C] leading-none py-1">
-            CV
-        </div>
-        <div className="absolute top-0 right-0 w-[25%] h-[25%] bg-gradient-to-bl from-gray-200 to-white transform shadow-sm" style={{ clipPath: 'polygon(0 0, 100% 100%, 0 100%)' }}></div>
-    </div>
-);
+const ICON_SPRITE_POSITIONS: Record<string, string> = {
+  portfolio: '0% 0%',
+  portfolio2: '100% 0%',
+  chatbot: '0% 50%',
+  analyze: '100% 50%',
+  resume: '0% 100%',
+  computer: '100% 100%',
+};
 
-const DesktopIcon = ({ label, icon, onClick, customImage, isFeatured }: any) => (
+const DesktopIcon = ({ label, description, iconKind, onClick, href }: any) => (
   <div 
-    className={`flex flex-col items-center group cursor-pointer p-2 rounded-2xl transition-all duration-300 relative
-      ${isFeatured ? 'z-10' : 'hover:bg-white/10'}`}
+    className="group relative flex min-h-[128px] w-[clamp(8rem,12vw,10rem)] flex-col items-center justify-start gap-2 rounded-xl p-2 text-center transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90"
+    role={href ? undefined : 'button'}
+    tabIndex={href ? undefined : 0}
+    aria-label={href ? undefined : `${label}. ${description}. Double-click to open.`}
+    title={href ? `Open ${label}` : `Double-click to open ${label}`}
     onDoubleClick={onClick}
     onClick={(e) => {
         if (window.matchMedia('(max-width: 768px)').matches) {
             onClick(e);
         }
     }}
+    onKeyDown={(e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+        e.preventDefault();
+        onClick(e);
+      }
+    }}
   >
-    {/* Icon Container with special effects for featured ones */}
-    <div className={`relative p-2 md:p-4 rounded-2xl md:rounded-3xl transition-all duration-500 flex items-center justify-center
-        ${isFeatured ? 'featured-app-pulse bg-cyan-900/10' : ''}`}>
-        {customImage ? <img src={customImage} alt={label} className={`w-10 h-10 sm:w-12 sm:h-12 md:w-[90px] md:h-[90px] drop-shadow-[0_12px_20px_rgba(0,0,0,0.7)] ${isFeatured ? 'filter brightness-125 scale-110' : ''}`} /> : icon}
-        {isFeatured && (
-            <div className="absolute -top-4 -right-4 bg-cyan-400 text-black p-2 rounded-full shadow-[0_0_30px_rgba(34,211,238,1)] animate-pulse border-2 border-white">
-                <Sparkles size={22} strokeWidth={3} />
-            </div>
-        )}
+    <div className="relative grid h-[104px] w-[112px] shrink-0 place-items-center transition-transform duration-200 group-hover:-translate-y-1">
+        <span
+          aria-hidden="true"
+          className="block h-[100px] w-[100px] bg-no-repeat"
+          style={{
+            backgroundImage: "url('/icons/desktop-shortcuts-3d.png')",
+            backgroundSize: '200% 300%',
+            backgroundPosition: ICON_SPRITE_POSITIONS[iconKind],
+            filter: 'contrast(1.14) saturate(1.06)',
+          }}
+        />
     </div>
 
-    {/* Labels Container - Ensured visibility and no overlap */}
-    <div className="mt-4 flex flex-col items-center gap-2">
-        <div className={`px-2 py-1.5 md:px-5 md:py-2 rounded-lg md:rounded-xl border-2 transition-all duration-300 shadow-2xl text-center font-black min-w-[90px] w-auto max-w-[140px] md:min-w-[140px] tracking-tight text-[11px] sm:text-xs md:text-base leading-tight break-words
-          ${isFeatured 
-            ? 'text-lg text-white bg-black/80 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.7)]' 
-            : 'text-sm text-gray-100 bg-black/60 border-transparent group-hover:bg-[#0055ea] group-hover:border-[#3980F4]'}`}>
-          <span className={isFeatured ? 'glitter-shine' : ''}>{label}</span>
+    <div className="flex min-h-[38px] w-full flex-col items-center justify-center gap-1">
+        <div className="w-full rounded-lg border border-white/20 bg-slate-900/85 px-2 py-1.5 text-center text-xs font-semibold leading-tight tracking-tight text-white break-words shadow-sm transition-colors group-hover:bg-slate-900/95 sm:text-sm">
+          {label}
         </div>
-        
-        {isFeatured && (
-            <div className="bg-gradient-to-r from-red-600 to-red-800 px-4 py-1 rounded-full border border-white/30 shadow-[0_4px_10px_rgba(0,0,0,0.5)] transform -rotate-1">
-                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-white whitespace-nowrap drop-shadow-md">
-                    MOST IMPORTANT
-                </span>
-            </div>
-        )}
+        <span className="text-[10px] font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.9)] sm:text-[11px]">{description}</span>
     </div>
+
+    {href && <a href={href} aria-label={label} className="absolute inset-0 z-20 rounded-2xl" />}
   </div>
 );
 
