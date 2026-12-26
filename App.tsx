@@ -273,13 +273,13 @@ const App = () => {
         {/* Responsive Flex Layout for Icons to prevent overlapping on zoom */}
         <div className="absolute left-0 top-0 grid w-fit max-w-full grid-cols-2 content-start items-stretch gap-3 overflow-y-auto p-4 sm:grid-cols-3 sm:gap-4 sm:p-7 lg:grid-cols-6 lg:p-9 max-h-[calc(100dvh-42px)] z-10">
           {!hiddenShortcuts.includes('portfolio') && <DesktopIcon
-            label="My Portfolio" 
-            description="Main portfolio"
+            label="Interactive Showcase" 
+            description="Dark, interactive portfolio"
             iconKind="portfolio"
             onClick={() => openWindow('portfolio', { initialAction: 'full-portfolio' })}
           />}
           {!hiddenShortcuts.includes('portfolio2') && <DesktopIcon
-            label="My Portfolio 2"
+            label="Portfolio & CV"
             description="Projects, experience & skills"
             iconKind="portfolio2"
             href="/portfolio2/index.html"
@@ -404,7 +404,7 @@ const App = () => {
             </div>
             <div className="flex bg-white">
                <div className="w-[44%] py-2 space-y-1">
-                 <StartMenuItem icon={<Monitor size={16} />} label="Portfolio" onClick={() => { openWindow('portfolio', { initialAction: 'full-portfolio' }); setIsStartOpen(false); }} bold />
+                 <StartMenuItem icon={<Monitor size={16} />} label="Interactive Showcase" onClick={() => { openWindow('portfolio', { initialAction: 'full-portfolio' }); setIsStartOpen(false); }} bold />
                  <StartMenuItem icon={<FileText size={16} />} label="Resume" onClick={() => { handleOpenResume(); setIsStartOpen(false); }} />
                  <StartMenuItem icon={<TerminalIcon size={16} />} label="Terminal" onClick={() => { openWindow('terminal'); setIsStartOpen(false); }} />
                  <div className="h-[1px] bg-gray-200 my-1 mx-2"></div>
@@ -433,8 +433,8 @@ const App = () => {
                     </form>
                   ) : <>
                     {[
-                    ['portfolio', 'My Portfolio'],
-                    ['portfolio2', 'My Portfolio 2'],
+                    ['portfolio', 'Interactive Showcase'],
+                    ['portfolio2', 'Portfolio & CV'],
                     ['chatbot', 'AI Chatbot'],
                     ['analyze', 'Analyze CV'],
                     ['resume', 'Resume.pdf'],
