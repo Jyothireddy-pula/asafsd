@@ -1,7 +1,7 @@
 
 import { Project, Experience, Certification } from './types';
 
-export const RESUME_DRIVE_LINK = "https://drive.google.com/file/d/1s9t7840YteXAdtLCNSD-3kbJly5Ugd_t/view?usp=drive_link";
+export const RESUME_DRIVE_LINK = "https://drive.google.com/file/d/1Y6LM2h5suhaWBuD7n-F1bkkZSReWTb8b/view?usp=drive_link";
 
 export const RESUME_DATA = {
   name: "Jyothi Reddy Pula",
