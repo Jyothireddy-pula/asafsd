@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { INITIAL_WINDOWS, RESUME_DRIVE_LINK as DEFAULT_RESUME_LINK } from './constants';
 import { WindowState } from './types';
 import { Window } from './components/Window';
@@ -12,8 +12,9 @@ import { Monitor, HardDrive, LayoutGrid, Terminal as TerminalIcon, X, Sparkles, 
 import { db } from './firebase';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 
+const shortcutIds = ['portfolio', 'portfolio2', 'chatbot', 'analyze', 'resume', 'computer'];
+
 const App = () => {
-  const shortcutIds = ['portfolio', 'portfolio2', 'chatbot', 'analyze', 'resume', 'computer'];
   const [windows, setWindows] = useState<WindowState[]>(INITIAL_WINDOWS);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isStartOpen, setIsStartOpen] = useState(false);
@@ -29,6 +30,9 @@ const App = () => {
     }
     return ['chatbot', 'analyze'];
   });
+  const [shortcutSettingsLoaded, setShortcutSettingsLoaded] = useState(false);
+  const [shortcutSyncState, setShortcutSyncState] = useState<'loading' | 'saving' | 'saved' | 'error'>('loading');
+  const lastSyncedHiddenShortcuts = useRef<string | null>(null);
   const [isShortcutAdminUnlocked, setIsShortcutAdminUnlocked] = useState(false);
   const [shortcutPassword, setShortcutPassword] = useState('');
   const [shortcutAuthError, setShortcutAuthError] = useState(false);
@@ -39,15 +43,30 @@ const App = () => {
   // Listen to global resume link from Firestore
   useEffect(() => {
     const unsub = onSnapshot(doc(db, 'settings', 'global'), (docSnap) => {
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        if (data.resumeLink) {
-          setResumeLink(data.resumeLink);
-          localStorage.setItem('custom_resume_link', data.resumeLink);
-        }
+      const data = docSnap.exists() ? docSnap.data() : undefined;
+      const remoteResumeLink = data?.resumeLink;
+      if (typeof remoteResumeLink === 'string' && remoteResumeLink) {
+        setResumeLink(remoteResumeLink);
+        localStorage.setItem('custom_resume_link', remoteResumeLink);
       }
+
+      const remoteHiddenShortcuts = data?.hiddenShortcuts;
+      if (Array.isArray(remoteHiddenShortcuts)) {
+        const syncedHiddenShortcuts = remoteHiddenShortcuts.filter(
+          (id: unknown): id is string => typeof id === 'string' && shortcutIds.includes(id),
+        );
+        lastSyncedHiddenShortcuts.current = JSON.stringify(syncedHiddenShortcuts);
+        setHiddenShortcuts(syncedHiddenShortcuts);
+        localStorage.setItem('desktop_hidden_shortcuts', JSON.stringify(syncedHiddenShortcuts));
+        setShortcutSyncState('saved');
+      } else {
+        lastSyncedHiddenShortcuts.current = null;
+      }
+      setShortcutSettingsLoaded(true);
     }, (error) => {
       console.error("Firestore listen error:", error);
+      setShortcutSettingsLoaded(true);
+      setShortcutSyncState('error');
     });
 
     return () => unsub();
@@ -76,6 +95,26 @@ const App = () => {
   useEffect(() => {
     localStorage.setItem('desktop_hidden_shortcuts', JSON.stringify(hiddenShortcuts));
   }, [hiddenShortcuts]);
+
+  useEffect(() => {
+    if (!shortcutSettingsLoaded) return;
+
+    const serializedShortcuts = JSON.stringify(hiddenShortcuts);
+    if (serializedShortcuts === lastSyncedHiddenShortcuts.current) return;
+
+    setShortcutSyncState('saving');
+    void setDoc(doc(db, 'settings', 'global'), {
+      resumeLink,
+      hiddenShortcuts,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true }).then(() => {
+      lastSyncedHiddenShortcuts.current = serializedShortcuts;
+      setShortcutSyncState('saved');
+    }).catch((error) => {
+      console.error('Could not save shortcut visibility globally', error);
+      setShortcutSyncState('error');
+    });
+  }, [hiddenShortcuts, resumeLink, shortcutSettingsLoaded]);
 
   const toggleShortcutVisibility = (id: string) => {
     setHiddenShortcuts((current) => current.includes(id)
@@ -159,7 +198,7 @@ const App = () => {
             await setDoc(doc(db, 'settings', 'global'), {
               resumeLink: newLink,
               updatedAt: new Date().toISOString()
-            });
+            }, { merge: true });
 
             setShowSaveSuccess(true);
             setTimeout(() => {
@@ -412,6 +451,12 @@ const App = () => {
                </div>
                <div className="min-w-0 flex-1 bg-[#D3E5FA] border-l border-[#95BDE7] p-2 flex flex-col text-xs text-[#1D3C6F]">
                   <div className="px-2 py-1 font-bold">Desktop shortcuts</div>
+                  <div role={shortcutSyncState === 'error' ? 'alert' : undefined} className={`px-2 pb-1 text-[10px] ${shortcutSyncState === 'error' ? 'text-red-700' : 'text-[#476487]'}`}>
+                    {shortcutSyncState === 'loading' && 'Loading shared shortcut settings…'}
+                    {shortcutSyncState === 'saving' && 'Saving visibility across screens…'}
+                    {shortcutSyncState === 'saved' && 'Visibility saved across screens.'}
+                    {shortcutSyncState === 'error' && 'Could not save globally. Check your connection and try again.'}
+                  </div>
                   {!isShortcutAdminUnlocked ? (
                     <form
                       className="px-2 py-2"
@@ -445,9 +490,10 @@ const App = () => {
                       <button
                         key={id}
                         type="button"
+                        disabled={!shortcutSettingsLoaded}
                         aria-label={`${isHidden ? 'Show' : 'Hide'} ${label} shortcut`}
                         onClick={() => toggleShortcutVisibility(id)}
-                        className="flex w-full min-w-0 items-center justify-between gap-1 rounded px-2 py-2 text-left text-[11px] hover:bg-white/70"
+                        className="flex w-full min-w-0 items-center justify-between gap-1 rounded px-2 py-2 text-left text-[11px] hover:bg-white/70 disabled:cursor-wait disabled:opacity-60"
                       >
                         <span className="truncate">{label}</span>
                         <span className="flex shrink-0 items-center gap-1 text-[10px] text-[#476487]">{isHidden ? <Eye size={12} /> : <EyeOff size={12} />}{isHidden ? 'Show' : 'Hide'}</span>
