@@ -39,8 +39,16 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_jOeZ1dMGTc9arcvC7bFfC96j
           VERCEL_PROJECT_ID: prj_6k304oqwiFmuybznoEe3Lc73fD0L
-      - name: Deploy production build
-        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+      - name: Deploy production build and update stable portfolio URL
+        run: |
+          set -euo pipefail
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" 2>&1 | tee deploy.log
+          deployment_url="$(grep -Eo 'https://[^[:space:]]+\.vercel\.app' deploy.log | head -n 1)"
+          if [ -z "$deployment_url" ]; then
+            echo "Could not read the production deployment URL from Vercel CLI output."
+            exit 1
+          fi
+          vercel alias set "$deployment_url" "jyothireddypulaportfolio9-six.vercel.app" --token="$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_jOeZ1dMGTc9arcvC7bFfC96j
