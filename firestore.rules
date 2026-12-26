@@ -16,10 +16,14 @@ service cloud.firestore {
     }
 
     function isValidSettings(data) {
-      return data.keys().hasAll(['resumeLink']) &&
-             data.resumeLink is string &&
-             data.resumeLink.size() > 0 &&
-             data.resumeLink.size() < 2048;
+      return data.keys().hasAny(['resumeLink', 'hiddenShortcuts']) &&
+             (!data.keys().hasAny(['resumeLink']) ||
+               (data.resumeLink is string &&
+                data.resumeLink.size() > 0 &&
+                data.resumeLink.size() < 2048)) &&
+             (!data.keys().hasAny(['hiddenShortcuts']) ||
+               (data.hiddenShortcuts is list &&
+                data.hiddenShortcuts.size() <= 6));
     }
 
     function isValidCustomProject(data) {
